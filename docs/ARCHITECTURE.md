@@ -496,7 +496,7 @@ being recorded, for as long as the recording (and its review) lasts.
 
 ```json
 {
-  "$schema": "https://unpkg.com/@velvet-thunder/holt@0.0.2/schema.json",
+  "$schema": "https://unpkg.com/@velvet-thunder/holt@0.0.3/schema.json",
   "outputDir": "qa",
   "port": 4848,
   "host": "127.0.0.1",

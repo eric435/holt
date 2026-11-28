@@ -13,6 +13,8 @@ release they were made in.
 
 ## [Unreleased]
 
+## [0.0.3] - 2026-11-28
+
 ### Security
 
 - **Vite plugin: `holt.config.json` was served by the dev server.** Vite
@@ -102,6 +104,7 @@ First release on npm.
   of page titles, URLs and notes, a `.gitignore` in a newly created output
   directory, and no runtime dependencies.
 
-[Unreleased]: https://github.com/eric435/holt/compare/v0.0.2...HEAD
+[Unreleased]: https://github.com/eric435/holt/compare/v0.0.3...HEAD
+[0.0.3]: https://github.com/eric435/holt/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/eric435/holt/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/eric435/holt/releases/tag/v0.0.1
