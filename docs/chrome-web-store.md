@@ -17,8 +17,10 @@ only need the routine steps in
    that sells nothing) when the dashboard asks.
 2. **Build the zip** with the Extension release workflow on `main`, or
    `pnpm package:extension` locally (see CONTRIBUTING.md).
-3. **New item → upload the zip.** The dashboard creates the item and its
-   permanent extension ID.
+3. **New item → upload `holt-extension-<version>.zip`** as it is (not the
+   GitHub wrapper, and not a folder you compressed yourself: the store
+   wants `manifest.json` at the zip's root). The dashboard creates the item
+   and its permanent extension ID.
 4. **Store listing tab:** paste the text below, upload the 128 px icon and
    at least one screenshot (see Graphics).
 5. **Privacy practices tab:** single purpose, one justification per

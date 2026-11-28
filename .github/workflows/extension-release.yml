@@ -77,11 +77,13 @@ jobs:
         run: pnpm --filter @holt/extension smoke
         env:
           CHROME_PATH: /usr/bin/google-chrome
-      # GitHub serves every artifact as a zip, so the download is a zip
-      # holding holt-extension-<version>.zip: unzip once, upload the inner one.
+      # GitHub serves every artifact as a zip, so the download is a wrapper
+      # holding holt-extension-<version>.zip. The artifact is named
+      # differently on purpose: two files with the same name made it easy to
+      # upload the wrapper (or a re-compressed folder) to the Web Store.
       - uses: actions/upload-artifact@v4
         with:
-          name: holt-extension-${{ steps.version.outputs.version }}
+          name: download-holt-extension-${{ steps.version.outputs.version }}
           path: packages/extension/release/holt-extension-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
           compression-level: 0 # already compressed

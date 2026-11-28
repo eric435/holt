@@ -129,8 +129,11 @@ screenshots) is walked through in
    as an artifact and tags the commit `extension-v<version>` (tick
    `dry_run` to try it without tagging). Locally, `pnpm package:extension`
    writes the same reproducible zip to `packages/extension/release/`.
-3. **Download** the artifact and unzip it once (GitHub wraps artifacts in a
-   zip); upload the inner `holt-extension-<version>.zip` in the
+3. **Download** the `download-holt-extension-<version>` artifact from the
+   run's page and unzip it once to get `holt-extension-<version>.zip`
+   (Safari may do this for you). Upload that zip as it is, without
+   unpacking or re-compressing it: the Web Store needs `manifest.json` at
+   the zip's root. Upload it in the
    [developer dashboard](https://chrome.google.com/webstore/devconsole)
    under Package → Upload new package, then Submit for review.
 
