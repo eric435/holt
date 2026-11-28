@@ -354,6 +354,12 @@ describe(`holt() in a real Vite ${viteVersion} dev server`, () => {
 
   /** Start Vite on a free loopback port with the plugin and nothing else; returns its origin. */
   async function startVite(): Promise<string> {
+    // Ask the OS for a free port first: Vite 5 treats `port: 0` as unset and
+    // falls back to 5173, which fails under strictPort if a dev server is up.
+    const probe = http.createServer();
+    await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+    const port = (probe.address() as AddressInfo).port;
+    await new Promise<void>((resolve) => probe.close(() => resolve()));
     vite = await createServer({
       root,
       configFile: false,
@@ -361,7 +367,7 @@ describe(`holt() in a real Vite ${viteVersion} dev server`, () => {
       clearScreen: false,
       // No dependency scan or pre-bundling: nothing here imports anything.
       optimizeDeps: { noDiscovery: true, include: [] },
-      server: { host: "127.0.0.1", port: 0, strictPort: true, hmr: false },
+      server: { host: "127.0.0.1", port, strictPort: true, hmr: false },
       plugins: [holt()],
     });
     await vite.listen();
