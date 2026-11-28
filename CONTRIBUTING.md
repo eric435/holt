@@ -68,33 +68,16 @@ package from the registry).
 
 ## Checks that run in CI
 
-On every push to `main` and every pull request
-([ci.yml](.github/workflows/ci.yml); the full table is in
-[docs/TESTING.md](docs/TESTING.md#what-ci-runs)):
+CI ([ci.yml](.github/workflows/ci.yml)) runs typecheck, build and unit tests
+on Linux (Node 22 and 24), the server's tests on Windows and macOS, the
+Vite compatibility matrix, the extension smoke test, and the end-to-end
+test. [docs/TESTING.md](docs/TESTING.md#what-ci-runs) has the full table.
+The server package must keep **zero runtime dependencies** (`check-pack`
+enforces it).
 
-- `pnpm typecheck`, `pnpm build`, `pnpm test` on Linux with Node 22 and 24.
-- `pnpm --filter @velvet-thunder/holt check-pack` builds the tarball the
-  Release workflow publishes (`scripts/pack.mjs`, which also drops
-  `devDependencies` and `scripts` from the published package.json) and
-  fails on any file outside an allow-list (`dist/`, `schema.json`,
-  `README.md`, `LICENSE`, `package.json`), on a missing required file, on
-  any runtime dependency, or on a `workspace:` specifier. The package must keep **zero runtime dependencies**; if you
-  believe one is needed, say why in the PR.
-- The example app (`examples/vite-app`) is typechecked and built.
-- `pnpm --filter @holt/extension smoke` loads the built extension in a
-  real headless Chrome and fails on any startup error.
-- The server's typecheck, build and unit tests also run on Windows and
-  macOS.
-- `vite.test.ts` runs against the lowest and the latest release of every
-  Vite major in the server's peer range.
-- `pnpm --filter @holt/extension e2e` (real Chrome and a real server, about
-  a minute) runs as its own job. On failure the run has an
-  `e2e-artifacts` download with the session folder, Vite's output and
-  screenshots.
-
-Running e2e locally is still worth it before you push changes to the
-worker, the offscreen document or the protocol: it is the only test of the
-real capture flows, and a local failure is quicker to debug.
+Run `pnpm --filter @holt/extension e2e` locally before pushing changes to
+the extension's worker, offscreen document or the protocol: it is the only
+test of the real capture flows, and a local failure is quicker to debug.
 
 ## Releasing
 
@@ -130,85 +113,36 @@ authentication and disallow tokens".
 
 ## Releasing the extension
 
-The extension is uploaded to the Chrome Web Store by hand. CI builds and
-checks the zip; a person uploads it in the developer dashboard.
+The extension is uploaded to the Chrome Web Store by hand; CI builds and
+checks the zip. The first submission (listing text, privacy answers,
+screenshots) is walked through in
+[docs/chrome-web-store.md](docs/chrome-web-store.md). For every release:
 
-1. **Bump the version** in `packages/extension/package.json`. That is the
-   only place it lives: `build.mjs` writes it into `dist/manifest.json`, and
-   `packages/extension/manifest.json` has no `version` on purpose. Chrome
-   versions are one to four dot-separated integers (no `-beta.1`;
-   `check-manifest` fails on one), and every upload must be higher than the
-   version already in the store. Note the extension's changes in
-   [CHANGELOG.md](CHANGELOG.md) too. Merge to `main`.
-2. **Build the zip.** In the Actions tab, run
-   [Extension release](.github/workflows/extension-release.yml) on `main`.
-   It fails if the tag `extension-v<version>` already exists, runs
-   typecheck, build, tests, `pnpm --filter @holt/extension package` and the
-   smoke test (on the `dist/` it just zipped), uploads the zip as a run
-   artifact, and tags the commit `extension-v<version>`. Tick `dry_run` to
-   try it from any branch without tagging.
+1. **Bump the version** in `packages/extension/package.json`, the only
+   place it lives (`build.mjs` writes it into `dist/manifest.json`). Chrome
+   versions are dot-separated integers only, and each upload must be higher
+   than the one in the store. Note the change in
+   [CHANGELOG.md](CHANGELOG.md) and merge to `main`.
+2. **Build the zip:** run
+   [Extension release](.github/workflows/extension-release.yml) from the
+   Actions tab on `main`. It tests, packages, smoke-tests, uploads the zip
+   as an artifact and tags the commit `extension-v<version>` (tick
+   `dry_run` to try it without tagging). Locally, `pnpm package:extension`
+   writes the same reproducible zip to `packages/extension/release/`.
+3. **Download** the artifact and unzip it once (GitHub wraps artifacts in a
+   zip); upload the inner `holt-extension-<version>.zip` in the
+   [developer dashboard](https://chrome.google.com/webstore/devconsole)
+   under Package → Upload new package, then Submit for review.
 
-   To build the same zip locally: `pnpm package:extension` (an alias for
-   `pnpm --filter @holt/extension package`) writes
-   `packages/extension/release/holt-extension-<version>.zip`, which is
-   gitignored. It leaves out source maps (and the `sourceMappingURL`
-   comments that point at them), refuses a `0.0.0` version, and refuses a
-   version whose `extension-v<version>` tag exists locally (`git fetch
-   --tags` first). The zip is reproducible: the same `dist/` and Node
-   version give the same bytes, and the script prints its SHA-256. Prefer
-   the workflow's zip for real uploads; if you do upload a local one, tag
-   the commit it was built from yourself.
-3. **Download it** from the workflow run's summary page. GitHub wraps every
-   artifact in a zip, so unzip the download once and keep the inner
-   `holt-extension-<version>.zip`.
-4. **Upload it** in the
-   [developer dashboard](https://chrome.google.com/webstore/devconsole):
-   the item → Package → Upload new package, then check the listing and
-   Submit for review.
+If a review is rejected, fix it, bump the version again (the rejected one
+already has its tag) and rerun the workflow. Automating uploads through the
+Web Store API is sketched in a commented-out step at the end of
+`extension-release.yml`.
 
-**First submission.** Everything the dashboard asks for besides the zip
-(store listing text, single-purpose statement, a justification for each
-permission and host permission, the data-usage answers, screenshots) is in
-[docs/chrome-web-store.md](docs/chrome-web-store.md); the privacy policy
-URL is [PRIVACY.md](PRIVACY.md). Before submitting:
-
-- the publisher account is registered and verified, with 2-step
-  verification on;
-- the zip's `manifest.json` has the version you expect and only the
-  permissions `check-manifest` allows;
-- every permission and host permission in the manifest has a justification
-  from docs/chrome-web-store.md in the Privacy tab, and the data-usage
-  answers and certifications match PRIVACY.md;
-- the listing has its screenshots and its store icon (upload
-  `packages/extension/public/icons/icon-128.png`), and the privacy policy
-  URL opens;
-- visibility is what you intend (Unlisted is a reasonable first step).
-
-**Review.** Expect a wait from a few days to a few weeks for the first
-submission (`tabCapture`, `scripting` and host permissions draw a closer
-look), and usually less for updates. Once approved, Chrome auto-updates
-installed copies within hours. If the review is rejected, the email says
-why: fix it, bump the version (the rejected one already has its tag) and
-run the workflow again.
-
-**Automating uploads later.** The workflow does not talk to the Web Store
-API: the first submission has to go through the dashboard, and the API
-needs OAuth credentials for the publisher account. The end of
-`extension-release.yml` has a commented-out step using
-`chrome-webstore-upload-cli`, with the secrets it needs and how to enable
-it.
-
-**How extension and server versions relate.** They are independent: the
-extension is `packages/extension/package.json` and tags
-`extension-v<version>`; the server is `packages/server/package.json` and
-tags `v<version>`. A server is updated whenever a user updates their npm
-dependency, and the extension whenever the store approves an update, so any
-recent extension can meet any recent server. The protocol between them has
-its own version, `PROTOCOL_VERSION` in `packages/shared`: bump it only for
-breaking changes (the rule is written next to the constant and in
-docs/ARCHITECTURE.md), and the extension then tells users which side to
-update. Prefer additive changes, and release the server first when both
-change.
+**Extension and server versions are independent.** The protocol between
+them has its own `PROTOCOL_VERSION` in `packages/shared`: bump it only for
+breaking changes (see docs/ARCHITECTURE.md), prefer additive changes, and
+release the server first when both change.
 
 ## Where things go
 

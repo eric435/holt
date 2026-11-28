@@ -176,26 +176,3 @@ are the `chrome.storage` / `chrome.commands` wrappers; their pure halves
   recogniser. E2E only checks that dictation doesn't break saving.
 - **Pixels.** Stitching math is unit-tested (`stitch.test.ts`). E2E samples
   pixels of a real full-page capture to check the fixed header appears once.
-
-## Worth adding next (in priority order)
-
-1. **E2E: the side panel re-resolves on tab switch.** Two loopback tabs, one
-   with holt and one without: switching between them updates the panel's
-   status line and the badge.
-2. **E2E: a token-protected server with auto-detect.** Auto-detect still
-   finds it (the probe sees `forbidden`), captures work with the right
-   token, and a wrong token shows the server's error, not a silent fallback.
-3. **E2E fixture: Vite behind another backend** (pages from a plain Node
-   server, assets from Vite). Pins down the documented gap: the fallback URL
-   is used, and setting it to Vite's origin makes captures work.
-4. **Unit: server-info coalescing** (`background/server-info.ts`): many
-   refreshes during one check cause exactly one more. Same `vi.mock`
-   approach as `pending-screenshot.test.ts`.
-5. **Unit: `saveSettings` / `loadSettings`** against an in-memory
-   `chrome.storage.local`: invalid values are refused before anything is
-   written, and nothing goes to `storage.sync`.
-6. **Unit: `background/voice-overlay.ts`**, the review handshake: box
-   untouched vs edited, a navigation mid-recording (draft restored from
-   `transcriptBoxes`), the one-hour commit timeout.
-7. **E2E: the worker being killed** (via CDP) while a screenshot prompt is
-   open and while recording: nothing is lost or written twice.

@@ -1,11 +1,36 @@
-# Chrome Web Store listing
+# Publishing to the Chrome Web Store
 
-The text to enter in the Chrome Web Store developer dashboard, kept here so
-that it is reviewed like code and stays in step with what the extension
-does. When a change adds a permission, a kind of data, or a new place data
-is sent, update this file and [PRIVACY.md](../PRIVACY.md) in the same
-change. [CONTRIBUTING.md](../CONTRIBUTING.md) ("Releasing the extension")
-describes the upload itself.
+The first submission, step by step, and the text to paste into each
+dashboard tab. The listing text lives here so it is reviewed like code: when
+a change adds a permission, a kind of data, or a place data is sent, update
+this file and [PRIVACY.md](../PRIVACY.md) in the same change. Later updates
+only need the routine steps in
+[CONTRIBUTING.md](../CONTRIBUTING.md#releasing-the-extension).
+
+## First submission, step by step
+
+1. **Developer account.** Register at the
+   [developer dashboard](https://chrome.google.com/webstore/devconsole)
+   with the Google account that should own holt (one-time US$5 fee), turn
+   on 2-step verification, and verify the contact email in Account. Set a
+   publisher name, and declare yourself a **non-trader** (a hobby project
+   that sells nothing) when the dashboard asks.
+2. **Build the zip** with the Extension release workflow on `main`, or
+   `pnpm package:extension` locally (see CONTRIBUTING.md).
+3. **New item → upload the zip.** The dashboard creates the item and its
+   permanent extension ID.
+4. **Store listing tab:** paste the text below, upload the 128 px icon and
+   at least one screenshot (see Graphics).
+5. **Privacy practices tab:** single purpose, one justification per
+   permission, the data-usage ticks and the privacy policy URL, all below.
+6. **Distribution tab:** Public or Unlisted (Unlisted is a reasonable soft
+   launch: installable by link, not searchable), all regions, free.
+7. **Submit for review.** Untick "publish automatically after review" if
+   you want to choose the moment. Expect days to a few weeks the first
+   time: `tabCapture`, `scripting` and host permissions draw a closer look.
+   A rejection email says why; fix it, bump the version and resubmit.
+8. **After approval:** replace the TODO in the root README's Install
+   section with the store link, and add the store entry to CHANGELOG.md.
 
 ## Store listing tab
 
@@ -122,21 +147,14 @@ Then tick all three certifications:
 **Privacy policy URL:**
 <https://github.com/eric435/holt/blob/main/PRIVACY.md>
 
-## Distribution tab
+## Before you press Submit
 
-- Visibility: Public (or Unlisted for a soft launch).
-- Regions: all.
-- Pricing: free.
-
-## Before submitting
-
-- [ ] The manifest version is higher than the published one (see
-      CONTRIBUTING.md).
-- [ ] The permission table above matches `manifest.json` (and
-      `scripts/check-manifest.mjs`, which enforces the permission set).
+- [ ] The zip's manifest has the version you expect, and the permission
+      table above matches `manifest.json` (`check-manifest` enforces the
+      set).
 - [ ] Voice notes produce a transcript in stable Chrome with a real
       microphone. The automated tests can't check this: their fake
       microphone only beeps.
-- [ ] PRIVACY.md is current, and its effective date is updated if it
-      changed.
+- [ ] PRIVACY.md is current, its effective date is right, and the privacy
+      policy URL opens.
 - [ ] Screenshots show the current UI.

@@ -45,7 +45,7 @@ docs/
   SECURITY.md          threat model and the rules the code follows
   TESTING.md           unit, smoke and end-to-end tests, and what CI runs
   TROUBLESHOOTING.md   symptoms, causes and fixes for users
-  chrome-web-store.md  the store listing: texts, permission justifications, data-use answers
+  chrome-web-store.md  publishing walkthrough and store listing texts
 .github/workflows/
   ci.yml                 checks on every push to main and every pull request
   release.yml            publishes the server to npm when its version changes on main
