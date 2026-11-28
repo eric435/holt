@@ -18,7 +18,8 @@
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -205,19 +206,39 @@ export function errorCollector(cdp) {
 // ---------------------------------------------------------------------------
 
 /**
+ * The ID Chrome gives an unpacked extension loaded from `dir`: the first 128
+ * bits of SHA-256 over its absolute path, written with the letters a-p. On
+ * Windows Chrome hashes the UTF-16 path with an upper-case drive letter.
+ */
+export function unpackedExtensionId(dir) {
+  let path = realpathSync(dir);
+  let bytes = Buffer.from(path, "utf8");
+  if (process.platform === "win32") {
+    path = path.replace(/^[a-z]:/, (d) => d.toUpperCase());
+    bytes = Buffer.from(path, "utf16le");
+  }
+  const hex = createHash("sha256").update(bytes).digest("hex").slice(0, 32);
+  return [...hex].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join("");
+}
+
+/**
  * Load `extensionDir` into the connected Chrome and return its service worker
  * session: { sessionId, extensionId, method } or null if it never started.
- * The worker is attached paused at startup and `collector` starts watching it
- * before its first line runs.
+ * Extension workers are attached paused at startup and `collector` starts
+ * watching them before their first line runs.
+ *
+ * The worker is picked by extension ID, not by its file name: Chrome ships
+ * component extensions of its own (Chrome 158's has a `background.js` service
+ * worker too), and their workers are attached here as well.
  */
 export async function loadExtension(cdp, extensionDir, collector, { log = () => {} } = {}) {
-  let worker = null;
+  const workers = new Map(); // extension ID -> CDP session of its background.js
   cdp.on(async (msg) => {
     if (msg.method !== "Target.attachedToTarget") return;
     const { sessionId, targetInfo } = msg.params;
     if (targetInfo.url.startsWith("chrome-extension://") && targetInfo.url.endsWith("/background.js")) {
       await collector.watch(sessionId);
-      worker = { sessionId, extensionId: new URL(targetInfo.url).host };
+      workers.set(new URL(targetInfo.url).host, sessionId);
     }
     await cdp.send("Runtime.runIfWaitingForDebugger", {}, sessionId).catch(() => undefined);
   });
@@ -228,17 +249,22 @@ export async function loadExtension(cdp, extensionDir, collector, { log = () => 
     filter: [{ type: "service_worker", exclude: false }, { exclude: true }],
   });
 
-  for (let i = 0; i < 30 && !worker; i++) await sleep(100);
-  if (worker) return { ...worker, method: "--load-extension" };
+  const found = (id, method) => ({ sessionId: workers.get(id), extensionId: id, method });
+  const pathId = unpackedExtensionId(extensionDir);
+  for (let i = 0; i < 30 && !workers.has(pathId); i++) await sleep(100);
+  if (workers.has(pathId)) return found(pathId, "--load-extension");
 
+  let id = pathId;
   try {
-    const { id } = await cdp.send("Extensions.loadUnpacked", { path: extensionDir });
+    ({ id } = await cdp.send("Extensions.loadUnpacked", { path: extensionDir }));
     log(`loaded via Extensions.loadUnpacked, id ${id}`);
   } catch (error) {
     log(`Extensions.loadUnpacked failed: ${error.message}`);
   }
-  for (let i = 0; i < 50 && !worker; i++) await sleep(100);
-  return worker ? { ...worker, method: "CDP Extensions.loadUnpacked" } : null;
+  for (let i = 0; i < 50 && !workers.has(id); i++) await sleep(100);
+  if (workers.has(id)) return found(id, "CDP Extensions.loadUnpacked");
+  log(`no service worker for ${id}; extension workers seen: ${[...workers.keys()].join(", ") || "none"}`);
+  return null;
 }
 
 /** The CDP "tab" target for a URL (Extensions.triggerAction wants a tab, not a page). */
